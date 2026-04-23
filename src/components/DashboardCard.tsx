@@ -4,7 +4,7 @@ import { SvgIconComponent } from "@mui/icons-material";
 interface DashboardCardProps {
     icon: SvgIconComponent;
     label: string;
-    value: string | number;
+    value: number | undefined;
     delta?: string;
 }
 

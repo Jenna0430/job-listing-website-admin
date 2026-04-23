@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Box, Grid, CircularProgress, Alert } from "@mui/material";
+import { useState, useEffect } from "react";
+import { Box, Grid, CircularProgress, Typography } from "@mui/material";
 import { Line, Bar } from "react-chartjs-2";
 import { Chart, registerables } from "chart.js";
 import PeopleIcon from "@mui/icons-material/People";
@@ -13,15 +13,45 @@ import { DashboardToolBar } from "./DashboardToolBar";
 import { DashboardCard } from "../../components/DashboardCard";
 import { ChartCard } from "../../components/ChartCard";
 import { TopJobsCard } from "../../components/TopJobsCard";
+import { getDashboardStats, getTopJobs } from "../../provider/dataProvider";
 
 Chart.register(...registerables);
+interface Stats {
+  totalJobs:           number;
+  totalCompanies:      number;
+  totalUsers:          number;
+  totalApplications:   number;
+  topJobs: { id: string; title: string; post_count: number }[];
+}
 
 const Dashboard = () => {
   const [date, setDate]                    = useState("");
-  const { stats, topJobs, loading, error, exportCSV } = useDashboardData(date);
+  const { exportCSV } = useDashboardData(date);
+  const [stats, setStats]     = useState<Stats | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError]     = useState<string | null>(null);
 
-  if (loading) return <CircularProgress sx={{ m: 4 }} />;
-  if (error)   return <Alert severity="error">Failed to load dashboard data.</Alert>;
+   useEffect(() => {
+      Promise.all([
+        getDashboardStats(),
+        getTopJobs(),
+      ])
+        .then(([stats, topJobs]) => setStats({ ...stats, topJobs }))
+        .catch(e => setError(e.message))
+        .finally(() => setLoading(false));
+    }, []);
+
+  if (loading) return (
+    <Box sx={{ display: "flex", justifyContent: "center", mt: 10 }}>
+      <CircularProgress />
+    </Box>
+  );
+
+  if (error) return (
+    <Typography color="error" sx={{ p: 3 }}>{error}</Typography>
+  );
+
+  if (!stats) return null;
 
   return (
     <Box sx={{ marginTop: "40px", padding: "20px" }}>
@@ -29,10 +59,10 @@ const Dashboard = () => {
 
       <Grid container spacing={1.5} columns={4}>
 
-        <Grid size={1}><DashboardCard icon={PeopleIcon}      label="Total users"    value={stats.users ?? 80}     delta="+8.2% this month"  /></Grid>
-        <Grid size={1}><DashboardCard icon={AttachMoneyIcon} label="Total revenue"  value="$94,200"         delta="+12.4% this month" /></Grid>
-        <Grid size={1}><DashboardCard icon={WorkIcon}        label="Active jobs"    value={stats.jobs ?? 90}      delta="+3 today"          /></Grid>
-        <Grid size={1}><DashboardCard icon={BusinessIcon}    label="Companies"      value={stats.companies ?? 90} delta="+2 this week"      /></Grid>
+        <Grid size={1}><DashboardCard icon={PeopleIcon}      label="Total users"    value={stats?.totalUsers}     delta="+8.2% this month"  /></Grid>
+        <Grid size={1}><DashboardCard icon={AttachMoneyIcon} label="Total companies"  value={stats?.totalCompanies}        delta="+12.4% this month" /></Grid>
+        <Grid size={1}><DashboardCard icon={WorkIcon}        label="Active jobs"      value={stats?.totalJobs}      delta="+3 today"          /></Grid>
+        <Grid size={1}><DashboardCard icon={BusinessIcon}    label="Total Applications"  value={stats?.totalApplications} delta="+2 this week"      /></Grid>
 
         <Grid size={3}>
           <ChartCard title="Monthly revenue">
@@ -41,7 +71,7 @@ const Dashboard = () => {
         </Grid>
 
         <Grid size={1} sx={{ gridRow: "span 2" }}>
-          <TopJobsCard jobs={topJobs} />
+          <TopJobsCard jobs={stats.topJobs} />
         </Grid>
 
         <Grid size={3}>

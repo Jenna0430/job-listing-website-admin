@@ -6,13 +6,12 @@ import {
 import { Typography, Box } from "@mui/material";
 
 const companyFilters = [
-  <SearchInput source="q" alwaysOn />,
-  <SelectInput source="industry" choices={[
-    { id: "tech",     name: "Tech"     },
-    { id: "finance",  name: "Finance"  },
-    { id: "health",   name: "Health"   },
-    { id: "retail",   name: "Retail"   },
-  ]} />,
+  <SearchInput source="name@ilike" alwaysOn />,
+    <SelectInput source="status" choices={[
+    { id: "pending",  name: "Pending"  },
+    { id: "verified", name: "Verified" },
+    { id: "rejected", name: "Rejected" },
+  ]} />
 ];
 
 const CompanyListActions = () => (
@@ -33,10 +32,10 @@ const CompanyList = () => (
     >
       <Datagrid rowClick={false} bulkActionButtons={false}>
         <TextField source="name"      />
-        <TextField source="industry"  />
-        <TextField source="location"  />
-        <UrlField  source="website"   />
-        <TextField source="size"      label="Employees" />
+        <TextField source="contact_email"  />
+        <TextField source="contact_phone"  />
+        <UrlField  source="year_founded"   />
+        <TextField source="status"/>
         <EditButton   />
         <DeleteButton />
       </Datagrid>

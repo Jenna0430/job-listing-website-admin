@@ -1,31 +1,51 @@
-import { Stats, TopJob } from "../types/dashboard.types";
+import { useState, useEffect } from "react";
+import { getDashboardStats, getTopJobs } from "../provider/dataProvider";
 
-export const useDashboardData = (_date: string) => {
+export const useDashboardData = (date?: string) => {
+  const [stats, setStats]     = useState<any>(null);
+  const [topJobs, setTopJobs] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError]     = useState<string | null>(null);
 
-  const stats: Stats = {
-    users:     12480,
-    jobs:      342,
-    companies: 87,
-  };
+  useEffect(() => {
+    Promise.all([getDashboardStats(), getTopJobs()])
+      .then(([s, j]) => { setStats(s); setTopJobs(j); })
+      .catch(e => setError(e.message))
+      .finally(() => setLoading(false));
+  }, [date]); // refetches if date changes
 
-  const topJobs: TopJob[] = [
-    { id: "1", title: "Software engineer",  post_count: 98 },
-    { id: "2", title: "Product designer",   post_count: 74 },
-    { id: "3", title: "Data analyst",       post_count: 61 },
-    { id: "4", title: "Marketing manager",  post_count: 45 },
-    { id: "5", title: "DevOps engineer",    post_count: 38 },
-  ];
-
+  // Converts dashboard data to CSV and triggers a download
   const exportCSV = () => {
-    const csv = `Metric,Value\nUsers,${stats.users}\nJobs,${stats.jobs}\nCompanies,${stats.companies}`;
-    const blob = new Blob([csv], { type: "text/csv" });
+    if (!stats) return;
+
+    const rows = [
+      // Summary stats
+      ["Metric", "Value"],
+      ["Total Users",             stats.totalUsers],
+      ["Total Companies",         stats.totalCompanies],
+      ["Total Jobs",              stats.totalJobs],
+      ["Total Applications",      stats.totalApplications],
+      [],
+      // Top jobs section
+      ["Top Jobs by Applications", ""],
+      ["Job Title", "Applications"],
+      ...topJobs.map(j => [j.title, j.post_count]),
+    ];
+
+    // Convert rows array to CSV string
+    const csv = rows
+      .map(row => row.map(cell => `"${cell}"`).join(","))
+      .join("\n");
+
+    // Create a blob and trigger browser download
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const url  = URL.createObjectURL(blob);
-    const a    = document.createElement("a");
-    a.href     = url;
-    a.download = "dashboard.csv";
-    a.click();
+    const link = document.createElement("a");
+    link.href     = url;
+    link.download = `findjobs-dashboard-${date ?? new Date().toISOString().split("T")[0]}.csv`;
+    link.click();
     URL.revokeObjectURL(url);
   };
 
-  return { stats, topJobs, loading: false, error: null, exportCSV };
+  return { stats, topJobs, loading, error, exportCSV };
 };
